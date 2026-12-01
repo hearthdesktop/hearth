@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { Card, ErrorBoundary, HeadingTertiary, Paragraph, TextButton } from "@vencord/types/components";
+import { Card, ErrorBoundary, Heading, Paragraph, TextButton } from "@vencord/types/components";
 import type { PropsWithChildren } from "react";
 
 function openIssueTracker() {
@@ -14,7 +14,7 @@ function openIssueTracker() {
 function Fallback() {
     return (
         <Card variant="danger">
-            <HeadingTertiary>Something went wrong.</HeadingTertiary>
+            <Heading tag="h4">Something went wrong.</Heading>
             <Paragraph>
                 Please make sure Vencord and Hearth are fully up to date. If it keeps happening,{" "}
                 <TextButton variant="link" onClick={openIssueTracker}>

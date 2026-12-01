@@ -10,6 +10,7 @@ export const DefaultHearthSettings: Settings = {
     discordBranch: "stable",
     hardwareAcceleration: true,
     hardwareVideoAcceleration: false,
+    hardwareVideoEncoding: false,
     nativeTitleBar: false,
     staticTitle: false,
     enableMenu: false,

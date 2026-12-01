@@ -5,7 +5,6 @@
  */
 
 import "./gameCapturePicker.css";
-
 import { classNameFactory } from "@vencord/types/api/Styles";
 import { Card, Paragraph } from "@vencord/types/components";
 import { closeModal, Modal, openModal } from "@vencord/types/webpack/common";

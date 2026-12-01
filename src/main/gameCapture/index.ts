@@ -4,8 +4,9 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { MessageChannelMain, UtilityProcess, utilityProcess } from "electron";
 import { join } from "path";
+
+import { MessageChannelMain, UtilityProcess, utilityProcess } from "electron";
 import { IpcEvents } from "shared/IpcEvents";
 
 import { mainWin } from "../mainWindow";

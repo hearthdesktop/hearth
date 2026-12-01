@@ -7,19 +7,25 @@
 import "./cli";
 import "./updater";
 import "./ipc";
+import "./rpc";
 import "./userAssets";
 import "./hearthProtocol";
-
 import { app, BrowserWindow, nativeTheme } from "electron";
+import { parseShortcutCommand } from "shared/utils/keybind";
 
+// eslint-disable-next-line no-duplicate-imports
+import { CommandLine } from "./cli";
 import { DATA_DIR } from "./constants";
 import { createFirstLaunchTour } from "./firstLaunch";
 import { registerGameCaptureHandlers } from "./gameCapture";
-import { createWindows, mainWin } from "./mainWindow";
+import { initSocket } from "./ipcSocket";
+import { initKeybinds, runShortcutCommand } from "./keybinds";
+import { createWindows, mainWin, openDeepLink } from "./mainWindow";
 import { registerMediaPermissionsHandler } from "./mediaPermissions";
 import { registerScreenShareHandler } from "./screenShare";
 import { Settings, State } from "./settings";
 import { setAsDefaultProtocolClient } from "./utils/setAsDefaultProtocolClient";
+import { showWindow } from "./utils/showWindow";
 import { isDeckGameMode } from "./utils/steamOS";
 
 console.log("Hearth v" + app.getVersion());
@@ -34,7 +40,8 @@ export let enableHardwareAcceleration = true;
 function init() {
     setAsDefaultProtocolClient("discord");
 
-    const { disableSmoothScroll, hardwareAcceleration, hardwareVideoAcceleration } = Settings.store;
+    const { disableSmoothScroll, hardwareAcceleration, hardwareVideoAcceleration, hardwareVideoEncoding } =
+        Settings.store;
 
     const enabledFeatures = new Set(app.commandLine.getSwitchValue("enable-features").split(","));
     const disabledFeatures = new Set(app.commandLine.getSwitchValue("disable-features").split(","));
@@ -45,8 +52,11 @@ function init() {
         enableHardwareAcceleration = false;
         app.disableHardwareAcceleration();
     } else {
-        if (hardwareVideoAcceleration) {
+        if (hardwareVideoEncoding) {
             enabledFeatures.add("AcceleratedVideoEncoder");
+        }
+
+        if (hardwareVideoAcceleration) {
             enabledFeatures.add("AcceleratedVideoDecoder");
 
             if (isLinux) {
@@ -92,13 +102,20 @@ function init() {
     // In the Flatpak on SteamOS the theme is detected as light, but SteamOS only has a dark mode, so we just override it
     if (isDeckGameMode) nativeTheme.themeSource = "dark";
 
-    app.on("second-instance", (_event, _cmdLine, _cwd, data: any) => {
-        if (data.IS_DEV) app.quit();
-        else if (mainWin) {
-            if (mainWin.isMinimized()) mainWin.restore();
-            if (!mainWin.isVisible()) mainWin.show();
-            mainWin.focus();
+    app.on("second-instance", (_event, cmdLine, _cwd, data: any) => {
+        if (data?.runShortcut) {
+            const command = parseShortcutCommand(data.runShortcut);
+            if (command) runShortcutCommand(command);
+            return;
         }
+
+        if (data?.IS_DEV) return app.quit();
+        if (!mainWin) return;
+
+        const deepLink = cmdLine.find(arg => arg.startsWith("discord://"));
+        if (deepLink) openDeepLink(deepLink);
+
+        showWindow(mainWin);
     });
 
     app.whenReady().then(async () => {
@@ -107,6 +124,8 @@ function init() {
         registerScreenShareHandler();
         registerGameCaptureHandlers();
         registerMediaPermissionsHandler();
+        initKeybinds();
+        initSocket();
 
         bootstrap();
 
@@ -116,14 +135,19 @@ function init() {
     });
 }
 
-if (!app.requestSingleInstanceLock({ IS_DEV })) {
-    if (IS_DEV) {
+const runShortcut = CommandLine.values["run-shortcut"];
+
+if (!app.requestSingleInstanceLock({ IS_DEV, runShortcut })) {
+    if (IS_DEV && !runShortcut) {
         console.log("Hearth is already running. Quitting previous instance...");
         init();
     } else {
         console.log("Hearth is already running. Quitting...");
         app.quit();
     }
+} else if (runShortcut) {
+    console.error("Hearth is not running, so --run-shortcut has no effect");
+    app.exit(1);
 } else {
     init();
 }
@@ -139,7 +163,12 @@ async function bootstrap() {
 // MacOS only event
 export let darwinURL: string | undefined;
 app.on("open-url", (_, url) => {
-    darwinURL = url;
+    if (mainWin) {
+        openDeepLink(url);
+        showWindow(mainWin);
+    } else {
+        darwinURL = url;
+    }
 });
 
 app.on("window-all-closed", () => {

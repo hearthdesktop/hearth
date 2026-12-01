@@ -27,7 +27,9 @@ const commits = log
         return { sha, subject, body, date };
     });
 
-const reverted = commits.flatMap(c => [...c.body.matchAll(/This reverts (?:commit )?([0-9a-f]{7,40})/g)].map(m => m[1]));
+const reverted = commits.flatMap(c =>
+    [...c.body.matchAll(/This reverts (?:commit )?([0-9a-f]{7,40})/g)].map(m => m[1])
+);
 const isReverted = sha => reverted.some(prefix => sha.startsWith(prefix));
 
 const result = {
@@ -56,4 +58,6 @@ for (const commit of commits) {
 }
 
 writeFileSync(out, JSON.stringify(result, null, 4) + "\n");
-console.log(`${result.features.length} features, ${result.fixes.length} fixes, ${commits.length} commits ahead of ${upstreamRef}`);
+console.log(
+    `${result.features.length} features, ${result.fixes.length} fixes, ${commits.length} commits ahead of ${upstreamRef}`
+);

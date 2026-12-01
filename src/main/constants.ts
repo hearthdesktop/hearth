@@ -4,9 +4,11 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { app } from "electron";
-import { cpSync, existsSync, mkdirSync } from "fs";
+import { cpSync, existsSync, mkdirSync, rmSync } from "fs";
+import { tmpdir, userInfo } from "os";
 import { basename, dirname, join } from "path";
+
+import { app } from "electron";
 
 import { CommandLine } from "./cli";
 
@@ -53,6 +55,20 @@ function migrateFromVesktop() {
 }
 
 migrateFromVesktop();
+
+// Written by "Reset Hearth". Our data is deleted here on the next start, before anything uses it
+export const RESET_MARKER_FILE = join(DATA_DIR, ".reset-pending");
+if (existsSync(RESET_MARKER_FILE)) {
+    try {
+        for (const entry of ["sessionData", "settings", "themes", "userAssets", "settings.json", "state.json"]) {
+            rmSync(join(DATA_DIR, entry), { recursive: true, force: true, maxRetries: 5 });
+        }
+        rmSync(RESET_MARKER_FILE);
+    } catch (err) {
+        console.error("Failed to reset Hearth data:", err);
+    }
+}
+
 mkdirSync(DATA_DIR, { recursive: true });
 
 export const SESSION_DATA_DIR = join(DATA_DIR, "sessionData");
@@ -92,3 +108,18 @@ export const enum MessageBoxChoice {
 }
 
 export const IS_FLATPAK = process.env.FLATPAK_ID !== undefined;
+
+export const IS_WAYLAND =
+    process.platform === "linux" && (process.env.XDG_SESSION_TYPE === "wayland" || !!process.env.WAYLAND_DISPLAY);
+
+function getSocketPath() {
+    if (process.platform === "win32") return `\\\\.\\pipe\\hearth-${userInfo().username}`;
+
+    const { XDG_RUNTIME_DIR, FLATPAK_ID } = process.env;
+    if (!XDG_RUNTIME_DIR) return join(tmpdir(), `hearth-${userInfo().uid}.sock`);
+
+    // Only $XDG_RUNTIME_DIR/app/$FLATPAK_ID is shared with the host
+    return FLATPAK_ID ? join(XDG_RUNTIME_DIR, "app", FLATPAK_ID, "hearth.sock") : join(XDG_RUNTIME_DIR, "hearth.sock");
+}
+
+export const SOCKET_PATH = getSocketPath();

@@ -9,6 +9,7 @@
 // the renderer over a MessagePort.
 
 import { join } from "path";
+
 import { STATIC_DIR } from "shared/paths";
 import type { CaptureClient, CaptureOptions, FrameMeta } from "vkcapture";
 

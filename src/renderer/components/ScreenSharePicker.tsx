@@ -5,7 +5,6 @@
  */
 
 import "./screenSharePicker.css";
-
 import { classNameFactory } from "@vencord/types/api/Styles";
 import {
     Button,
@@ -13,7 +12,6 @@ import {
     CogWheel,
     FormSwitch,
     Heading,
-    HeadingTertiary,
     Margins,
     Paragraph,
     RestartIcon,
@@ -24,7 +22,6 @@ import { onceReady } from "@vencord/types/webpack";
 import {
     closeModal,
     FluxDispatcher,
-    MediaEngineStore,
     Modal,
     openModal,
     Select,
@@ -34,13 +31,13 @@ import {
 } from "@vencord/types/webpack/common";
 import { Node } from "@vencord/venmic";
 import type { Dispatch, SetStateAction } from "react";
-import { addPatch } from "renderer/patches/shared";
-import { State, useHearthState, useSettings } from "renderer/settings";
+import { State, useSettings, useHearthState } from "renderer/settings";
 import { isLinux, isWindows } from "renderer/utils";
 
 import { SimpleErrorBoundary } from "./SimpleErrorBoundary";
 
-const StreamResolutions = ["480", "720", "1080", "1440", "2160"] as const;
+const StreamResolutions = ["480", "720", "1080", "1440", "2160", "0"] as const;
+const StreamResolutionLabels = ["480", "720", "1080", "1440", "2160", "Source"];
 const StreamFps = ["15", "30", "60"] as const;
 
 const cl = classNameFactory("vcd-screen-picker-");
@@ -81,49 +78,6 @@ interface Source {
 
 export let currentSettings: StreamSettings | null = null;
 
-const logger = new Logger("HearthScreenShare");
-
-addPatch({
-    patches: [
-        {
-            find: "this.getDefaultGoliveQuality()",
-            replacement: {
-                match: /this\.getDefaultGoliveQuality\(\)/,
-                replace: "$self.patchStreamQuality($&)"
-            }
-        }
-    ],
-    patchStreamQuality(opts: any) {
-        const { screenshareQuality } = State.store;
-        if (!screenshareQuality) return opts;
-
-        const framerate = Number(screenshareQuality.frameRate);
-        const height = Number(screenshareQuality.resolution);
-        const width = Math.round(height * (16 / 9));
-
-        Object.assign(opts, {
-            bitrateMin: 500000,
-            bitrateMax: 8000000,
-            bitrateTarget: 600000
-        });
-        if (opts?.encode) {
-            Object.assign(opts.encode, {
-                framerate,
-                width,
-                height,
-                pixelCount: height * width
-            });
-        }
-        Object.assign(opts.capture, {
-            framerate,
-            width,
-            height,
-            pixelCount: height * width
-        });
-        return opts;
-    }
-});
-
 if (isLinux) {
     onceReady.then(() => {
         const ownsStream = (streamKey: string) => {
@@ -159,13 +113,24 @@ export function openScreenSharePicker(screens: Source[], skipPicker: boolean, ti
                     submit={async v => {
                         didSubmit = true;
 
-                        if (v.includeSources && v.includeSources !== "None") {
-                            if (v.includeSources === "Entire System") {
-                                await HearthNative.virtmic.startSystem(
-                                    !v.excludeSources || isSpecialSource(v.excludeSources) ? [] : v.excludeSources
-                                );
-                            } else {
-                                await HearthNative.virtmic.start(v.includeSources);
+                        if (isLinux) {
+                            try {
+                                if (v.includeSources && v.includeSources !== "None") {
+                                    if (v.includeSources === "Entire System") {
+                                        await HearthNative.virtmic.startSystem(
+                                            !v.excludeSources || isSpecialSource(v.excludeSources)
+                                                ? []
+                                                : v.excludeSources
+                                        );
+                                    } else {
+                                        await HearthNative.virtmic.start(v.includeSources);
+                                    }
+                                } else {
+                                    await HearthNative.virtmic.stop();
+                                }
+                            } catch (e) {
+                                // still start the stream, just without audio
+                                new Logger("HearthScreenShare").error("Failed to set up venmic", e);
                             }
                         }
 
@@ -391,7 +356,9 @@ function StreamSettingsUi({
 
     return (
         <div>
-            <HeadingTertiary className={Margins.bottom8}>What you're streaming</HeadingTertiary>
+            <Heading tag="h4" className={Margins.bottom8}>
+                What you're streaming
+            </Heading>
             <Card className={cl("card", "preview")}>
                 {source.stream ? (
                     <video
@@ -409,14 +376,19 @@ function StreamSettingsUi({
                 <Paragraph>{source.name}</Paragraph>
             </Card>
 
-            <HeadingTertiary className={Margins.bottom8}>Stream Settings</HeadingTertiary>
+            <Heading tag="h4" className={Margins.bottom8}>
+                Stream Settings
+            </Heading>
 
             <Card className={cl("card")}>
                 <div className={cl("quality")}>
                     <section className={cl("quality-section")}>
-                        <Heading tag="h5">Resolution</Heading>
+                        <Heading tag="h5" className={Margins.bottom8}>
+                            Resolution
+                        </Heading>
                         <OptionRadio
                             options={StreamResolutions}
+                            labels={StreamResolutionLabels}
                             settings={qualitySettings}
                             settingsKey="resolution"
                             onChange={value => (qualitySettings.resolution = value)}
@@ -424,7 +396,9 @@ function StreamSettingsUi({
                     </section>
 
                     <section className={cl("quality-section")}>
-                        <Heading tag="h5">Frame Rate</Heading>
+                        <Heading tag="h5" className={Margins.bottom8}>
+                            Frame Rate
+                        </Heading>
                         <OptionRadio
                             options={StreamFps}
                             settings={qualitySettings}
@@ -435,7 +409,9 @@ function StreamSettingsUi({
                 </div>
                 <div className={cl("quality")}>
                     <section className={cl("quality-section")}>
-                        <Heading tag="h5">Content Type</Heading>
+                        <Heading tag="h5" className={Margins.bottom8}>
+                            Content Type
+                        </Heading>
                         <div>
                             <OptionRadio
                                 options={["motion", "detail"]}
@@ -706,7 +682,9 @@ function AudioSourcePickerLinux({
         <>
             <div className={cl("audio-sources")}>
                 <section>
-                    <Heading tag="h5">{loading ? "Loading Sources..." : "Audio Sources"}</Heading>
+                    <Heading tag="h5" className={Margins.bottom8}>
+                        {loading ? "Loading Sources..." : "Audio Sources"}
+                    </Heading>
                     <SimpleErrorBoundary>
                         <Select
                             options={allSources.map(({ name, value }) => ({
@@ -725,7 +703,9 @@ function AudioSourcePickerLinux({
                 </section>
                 {includeSources === "Entire System" && (
                     <section>
-                        <Heading tag="h5">Exclude Sources</Heading>
+                        <Heading tag="h5" className={Margins.bottom8}>
+                            Exclude Sources
+                        </Heading>
                         <SimpleErrorBoundary>
                             <Select
                                 options={allSources
@@ -781,64 +761,17 @@ function ModalComponent({
         audio: true,
         includeSources: "None"
     });
-    const qualitySettings = (useHearthState().screenshareQuality ??= {
+    useHearthState().screenshareQuality ??= {
         resolution: "720",
         frameRate: "30"
-    });
+    };
 
     function handleGoLive() {
         currentSettings = settings;
-        try {
-            const frameRate = Number(qualitySettings.frameRate);
-            const height = Number(qualitySettings.resolution);
-            const width = Math.round(height * (16 / 9));
-
-            const conn = [...MediaEngineStore.getMediaEngine().connections].find(
-                connection => connection.streamUserId === UserStore.getCurrentUser().id
-            );
-
-            if (conn) {
-                conn.videoStreamParameters[0].maxFrameRate = frameRate;
-                conn.videoStreamParameters[0].maxResolution ??= { width: 0, height: 0 };
-                conn.videoStreamParameters[0].maxResolution.height = height;
-                conn.videoStreamParameters[0].maxResolution.width = width;
-            }
-
-            submit({
-                id: selected!,
-                ...settings
-            });
-
-            setTimeout(async () => {
-                const conn = [...MediaEngineStore.getMediaEngine().connections].find(
-                    connection => connection.streamUserId === UserStore.getCurrentUser().id
-                );
-                if (!conn) return;
-
-                // @ts-expect-error incorrect type
-                const track = conn.input.stream.getVideoTracks()[0];
-
-                const constraints = {
-                    ...track.getConstraints(),
-                    frameRate: { min: frameRate, ideal: frameRate },
-                    width: { min: 640, ideal: width, max: width },
-                    height: { min: 480, ideal: height, max: height },
-                    advanced: [{ width: width, height: height }],
-                    resizeMode: "none"
-                };
-
-                try {
-                    await track.applyConstraints(constraints);
-
-                    logger.info("Applied constraints successfully. New constraints:", track.getConstraints());
-                } catch (e) {
-                    logger.error("Failed to apply constraints.", e);
-                }
-            }, 100);
-        } catch (error) {
-            logger.error("Error while submitting stream.", error);
-        }
-
+        submit({
+            id: selected!,
+            ...settings
+        });
         close();
     }
 

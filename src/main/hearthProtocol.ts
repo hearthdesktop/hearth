@@ -17,9 +17,9 @@ async function handleRequest(req: Request) {
 
     switch (url.hostname) {
         case "assets":
-            return handleHearthAssetsProtocol(url.pathname, req);
+            return handleHearthAssetsProtocol(url.pathname);
         case "static":
-            return handleHearthStaticProtocol(url.pathname, req);
+            return handleHearthStaticProtocol(url.pathname);
         default:
             return new Response(null, { status: 404 });
     }

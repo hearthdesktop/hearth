@@ -7,9 +7,9 @@ body:
     - type: markdown
       attributes:
           value: |
-            This form is not for any of the following:
-            - Plugin requests — those go to [Vencord](https://github.com/Vendicated/Vencord)
-            - Feature requests for plugins — those go to [Vencord](https://github.com/Vendicated/Vencord) too
+              This form is not for any of the following:
+              - Plugin requests — those go to [Vencord](https://github.com/Vendicated/Vencord)
+              - Feature requests for plugins — those go to [Vencord](https://github.com/Vendicated/Vencord) too
 
     - type: textarea
       id: feature-description
@@ -39,7 +39,7 @@ body:
       attributes:
           label: Request Agreement
           options:
-            - label: I've searched existing issues and this hasn't been suggested before
-            - label: This is a **core modification feature**, not a plugin request (those go to Vencord)
-            - label: This feature would benefit most users, not just a specific use case
-            - label: I am willing to work on this myself
+              - label: I've searched existing issues and this hasn't been suggested before
+              - label: This is a **core modification feature**, not a plugin request (those go to Vencord)
+              - label: This feature would benefit most users, not just a specific use case
+              - label: I am willing to work on this myself

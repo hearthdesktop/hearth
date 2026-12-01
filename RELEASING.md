@@ -20,12 +20,12 @@ soon as the tag exists. Only a `pnpm-lock.yaml` change needs attention, since `p
 
 Repository secrets and variables (Settings → Secrets and variables → Actions):
 
-| Name | Kind | What it is |
-| --- | --- | --- |
-| `AUR_SSH_PRIVATE_KEY` | secret | Private SSH key whose public half is added to the AUR account that owns `hearth-bin` |
-| `COPR_CONFIG` | secret | The contents of the API config from https://copr.fedorainfracloud.org/api/ |
-| `COPR_PROJECT` | variable | The COPR project to build in, as `owner/hearth` |
-| `APPLE_SIGNING_CERT`, `APPLE_SIGNING_CERT_PASSWORD`, `APPLE_API_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER` | secrets | Optional. Without them the macOS build is unsigned and not notarized |
+| Name                                                                                                         | Kind     | What it is                                                                           |
+| ------------------------------------------------------------------------------------------------------------ | -------- | ------------------------------------------------------------------------------------ |
+| `AUR_SSH_PRIVATE_KEY`                                                                                        | secret   | Private SSH key whose public half is added to the AUR account that owns `hearth-bin` |
+| `COPR_CONFIG`                                                                                                | secret   | The contents of the API config from https://copr.fedorainfracloud.org/api/           |
+| `COPR_PROJECT`                                                                                               | variable | The COPR project to build in, as `owner/hearth`                                      |
+| `APPLE_SIGNING_CERT`, `APPLE_SIGNING_CERT_PASSWORD`, `APPLE_API_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER` | secrets  | Optional. Without them the macOS build is unsigned and not notarized                 |
 
 The AUR and COPR steps are skipped with a warning while their secrets are missing, so a release still goes out.
 
