@@ -200,7 +200,8 @@ await Promise.all([
         jsxFragment: "VencordFragment",
         external: ["@vencord/types/*"],
         plugins: [vencordDep, fileImportPlugin, includeDirPlugin("patches", "src/renderer/patches")],
-        footer: { js: "window.Vesktop = Hearth;\n//# sourceURL=HearthRenderer" }
+        // void prevents webFrame.executeJavaScript from trying to structured-clone Hearth
+        footer: { js: "void (window.Vesktop = Hearth);\n//# sourceURL=HearthRenderer" }
     })
 ]);
 
