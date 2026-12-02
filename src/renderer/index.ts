@@ -22,6 +22,17 @@ export { Settings };
 HearthLogger.log("read if cute :3");
 HearthLogger.log("Hearth v" + HearthNative.app.getVersion());
 
+// disable Vencord's Vesktop-specific plugin so it doesn't run outdated-Vesktop modals or VesktopPatchGlobals patches
+const vesktopPatches = Vencord.Plugins.plugins.VesktopPatches;
+if (vesktopPatches) {
+    vesktopPatches.start = undefined;
+    for (let i = Vencord.WebpackPatcher.patches.length - 1; i >= 0; i--) {
+        if (Vencord.WebpackPatcher.patches[i].plugin === "VesktopPatches") {
+            Vencord.WebpackPatcher.patches.splice(i, 1);
+        }
+    }
+}
+
 const SettingsPlugin = Vencord.Plugins.plugins
     .Settings as typeof import("@vencord/types/plugins/_core/settings").default;
 

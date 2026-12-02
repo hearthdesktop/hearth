@@ -44,8 +44,7 @@ interface TState {
 const stateKey = "HearthState";
 
 const currentState: TState = (() => {
-    // profiles migrated from Vesktop still keep their state under the old key
-    const stored = localStorage.getItem(stateKey) ?? localStorage.getItem("VesktopState");
+    const stored = localStorage.getItem(stateKey);
     if (!stored) return {};
     try {
         return JSON.parse(stored);

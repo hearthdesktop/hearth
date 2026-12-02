@@ -85,11 +85,25 @@ async function checkDiscordStartup() {
     }
 }
 
+// minimal bridge for upstream Vencord; high version and false isOutdated stop Vencord's Vesktop update prompts
+const vencordCompatBridge = {
+    app: {
+        relaunch: HearthNative.app.relaunch,
+        getVersion: () => "99.0.0",
+        isOutdated: () => Promise.resolve(false),
+        openUpdater: HearthNative.app.openUpdater,
+        getRendererCss: HearthNative.app.getRendererCss,
+        onRendererCssUpdate: HearthNative.app.onRendererCssUpdate
+    },
+    clipboard: {
+        copyImage: HearthNative.clipboard.copyImage
+    }
+};
+
 // Electron also runs this preload on Chromium's error page while Hearth retries the navigation.
 if (location.protocol === "https:") {
     contextBridge.exposeInMainWorld("HearthNative", HearthNative);
-    // Vencord's renderer calls into the host through this name
-    contextBridge.exposeInMainWorld("VesktopNative", HearthNative);
+    contextBridge.exposeInMainWorld("VesktopNative", vencordCompatBridge);
     Promise.all([checkDiscordStartup(), loadRenderer()]).catch(error => {
         console.error("Failed to initialize the Hearth renderer:", error);
         return ipcRenderer.invoke(IpcEvents.RENDERER_STARTUP_ERROR, String(error));

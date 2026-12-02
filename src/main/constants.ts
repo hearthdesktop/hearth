@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { cpSync, existsSync, mkdirSync, rmSync } from "fs";
+import { existsSync, mkdirSync, rmSync } from "fs";
 import { tmpdir, userInfo } from "os";
-import { basename, dirname, join } from "path";
+import { dirname, join } from "path";
 
 import { app } from "electron";
 
@@ -21,40 +21,6 @@ export const PORTABLE =
 
 export const DATA_DIR =
     process.env.VENCORD_USER_DATA_DIR || (PORTABLE ? join(appDir, "Data") : join(app.getPath("userData")));
-
-// caches are rebuilt on their own, and copied Singleton* links would point at a running Vesktop's lock
-const SKIP_ON_MIGRATION = new Set([
-    "Cache",
-    "Code Cache",
-    "GPUCache",
-    "DawnGraphiteCache",
-    "DawnWebGPUCache",
-    "Crashpad",
-    "SingletonLock",
-    "SingletonSocket",
-    "SingletonCookie"
-]);
-
-function migrateFromVesktop() {
-    if (process.env.VENCORD_USER_DATA_DIR || PORTABLE) return;
-
-    const legacyDir = join(app.getPath("appData"), "vesktop");
-    const isFresh = !existsSync(join(DATA_DIR, "settings.json")) && !existsSync(join(DATA_DIR, "sessionData"));
-    if (!isFresh || !existsSync(legacyDir)) return;
-
-    try {
-        cpSync(legacyDir, DATA_DIR, {
-            recursive: true,
-            force: false,
-            filter: src => !SKIP_ON_MIGRATION.has(basename(src)) && !basename(src).startsWith(".org.chromium.")
-        });
-        console.log(`Migrated Vesktop data from ${legacyDir}`);
-    } catch (err) {
-        console.error("Failed to migrate Vesktop data:", err);
-    }
-}
-
-migrateFromVesktop();
 
 // Written by "Reset Hearth". Our data is deleted here on the next start, before anything uses it
 export const RESET_MARKER_FILE = join(DATA_DIR, ".reset-pending");

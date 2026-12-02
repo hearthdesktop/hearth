@@ -1,6 +1,6 @@
-# vesktop-discord-rpc
+# hearth-discord-rpc
 
-Small library that integrates with [`@vencord/game-detection`](https://www.npmjs.com/package/@vencord/game-detection) for Discord Rich Presence functionality in Vesktop
+Small library that integrates with [`@vencord/game-detection`](https://www.npmjs.com/package/@vencord/game-detection) for Discord Rich Presence functionality in Hearth
 
 Manages:
 

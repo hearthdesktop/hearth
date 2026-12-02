@@ -24,9 +24,6 @@
 - **Nix**: `nix run github:hearthdesktop/hearth`, or add the flake to your configuration and install
   `inputs.hearth.packages.${pkgs.system}.default`
 
-Coming from Vesktop? On its first launch Hearth copies your Vesktop data over, so you stay logged in and keep your
-settings. Your Vesktop install is left untouched.
-
 ## Global Keybinds
 
 Configure them in the Hearth settings, or from Discord's Keybinds and Voice & Video settings.
